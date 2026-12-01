@@ -1038,30 +1038,23 @@
     });
   }
 
-  // ---------- rename ----------
-  $('#meBtn').addEventListener('click', () => {
-    openSheet(`
-      <h3>Name this device</h3>
-      <p class="sub">This is what your other devices will see.</p>
-      <input type="text" id="nameIn" maxlength="40" autocomplete="off" />
-      <button class="btn" id="saveName" type="button">Save</button>`);
+  // ---------- rename (in Settings) ----------
+  function saveName() {
     const inp = $('#nameIn');
-    inp.value = myName;
-    setTimeout(() => { inp.focus(); inp.select(); }, 350);
-    const saveName = () => {
-      const v = inp.value.trim().slice(0, 40);
-      if (v && v !== myName) {
-        myName = v;
-        store.set('qt-name', v);
-        $('#meName').textContent = v;
-        if (lan.available) lanConnect();
-        if (Inbox.ready()) boxSync({ beat: true });
-      }
-      closeSheet();
-    };
-    $('#saveName').onclick = saveName;
-    inp.onkeydown = (e) => { if (e.key === 'Enter') saveName(); };
-  });
+    const v = inp.value.trim().slice(0, 40);
+    inp.blur();
+    if (!v) { inp.value = myName; return; }
+    if (v !== myName) {
+      myName = v;
+      store.set('qt-name', v);
+      $('#meName').textContent = v;
+      if (lan.available) lanConnect();
+      if (Inbox.ready()) boxSync({ beat: true });
+    }
+    flashBtn($('#saveName'), 'Saved!');
+  }
+  $('#saveName').onclick = saveName;
+  $('#nameIn').onkeydown = (e) => { if (e.key === 'Enter') saveName(); };
 
   // ---------- QR helper ----------
   function qrSvg(text) {
@@ -1110,6 +1103,7 @@
   $('#usage').onclick = () => openSetup();
 
   function openSetup() {
+    $('#nameIn').value = myName;
     renderSetup();
     page.scrollTop = 0;
     page.classList.add('on');
@@ -1153,7 +1147,7 @@
 
       <div class="step join">
         <h4>${onPhone ? 'Already set up on your laptop?' : 'Already set up on another device?'}</h4>
-        <p>On that device open <b>⚙️ Inbox settings</b> and scan its <b>Link another device</b> QR code with this device’s camera. Or paste the link here:</p>
+        <p>On that device open <b>⚙️ Settings</b> and scan its <b>Link another device</b> QR code with this device’s camera. Or paste the link here:</p>
         <div class="row"><input type="text" id="joinIn" placeholder="Paste link…" autocomplete="off" /><button class="mini strong" id="joinBtn" type="button"><span>Join</span></button></div>
       </div>
 

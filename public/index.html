@@ -25,7 +25,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/></svg>
         <span id="addDeviceLabel">Add device</span>
       </button>
-      <button class="pill icon-only" id="gearBtn" type="button" title="Inbox settings" aria-label="Inbox settings">
+      <button class="pill icon-only" id="gearBtn" type="button" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
     </div>
@@ -52,11 +52,13 @@
         <div class="sweep"></div>
         <svg class="beams" id="beams" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
         <div id="peers"></div>
-        <button class="me" id="meBtn" type="button" title="Tap to rename this device">
+        <div class="me" id="meBtn">
           <span class="avatar" id="meAvatar"></span>
-          <span class="me-name" id="meName">…</span>
-          <span class="me-sub">You · tap to rename</span>
-        </button>
+          <span class="me-label">
+            <span class="me-name" id="meName">…</span>
+            <span class="me-sub">You</span>
+          </span>
+        </div>
       </div>
 
       <div class="status" id="status">
@@ -87,9 +89,18 @@
       <button class="pill icon-only" id="setupBack" type="button" aria-label="Back">
         <svg viewBox="0 0 24 24" class="stroke" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <h2 id="setupTitle">Inbox settings</h2>
+      <h2 id="setupTitle">Settings</h2>
     </div>
-    <div class="page-body" id="setupBody"></div>
+    <div class="page-body">
+      <h3 class="section-title">This device</h3>
+      <div class="step">
+        <h4>Device name</h4>
+        <p>This is what your other devices see.</p>
+        <div class="row"><input type="text" id="nameIn" maxlength="40" autocomplete="off" /><button class="mini strong" id="saveName" type="button"><span>Save</span></button></div>
+      </div>
+      <h3 class="section-title">Inbox</h3>
+      <div id="setupBody"></div>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

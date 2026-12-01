@@ -9,7 +9,7 @@ Live progress, speed and time left while sending. After receiving: **Open, Save,
 
 ## 👉 [Step-by-step setup guide](SETUP.md)
 
-New here? Start with **[SETUP.md](SETUP.md)** — it walks through GitHub Pages, the Cloudflare Inbox and the optional iPhone Share-button Shortcut, one click at a time. The app also has the same guide built in (⚙️ → Inbox settings) with Copy buttons for every value.
+New here? Start with **[SETUP.md](SETUP.md)** — it walks through GitHub Pages, the Cloudflare Inbox and the optional iPhone Share-button Shortcut, one click at a time. The app also has the same guide built in (⚙️ Settings) with Copy buttons for every value.
 
 ## Privacy
 
