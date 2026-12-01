@@ -1,32 +1,32 @@
 # ⚡ Quick Transfer
 
-A tiny Blip/AirDrop-style web app for sending files, photos and text between devices on the same Wi‑Fi. No accounts, no cloud — files go straight from one device to the other through your computer, and nothing is saved to disk along the way.
+A tiny Blip/AirDrop-style web app for sending photos, files and text between your devices.
 
-## Start it (Windows)
+- **Nearby** — same Wi‑Fi, straight from device to device, very fast. Needs your computer running a small server.
+- **Inbox** — send to a device that's **asleep or off**. Files are encrypted on your device and wait in **your own free Cloudflare account** until you open the other device and tap **Accept** or **Decline**. Works from anywhere.
 
-1. Install [Node.js](https://nodejs.org) if you don't have it (any recent LTS).
-2. Double‑click **`Start Quick Transfer.bat`**.
-   - The first time, Windows Firewall will ask about Node.js — tick **Private networks** and click **Allow**.
-3. Your browser opens to `http://localhost:4747`.
-4. On your phone, tap **Add device** on the computer and scan the QR code (or type the address shown in the black window, like `http://192.168.1.23:4747`).
+Live progress, speed and time left while sending. After receiving: **Open, Save, Share, Print, Copy**.
 
-Keep the black window open while you're sharing. Close it (or press Ctrl+C) to stop.
+## 👉 [Step-by-step setup guide](SETUP.md)
 
-Mac/Linux: `node server.js`
+New here? Start with **[SETUP.md](SETUP.md)** — it walks through GitHub Pages, the Cloudflare Inbox and the optional iPhone Share-button Shortcut, one click at a time. The app also has the same guide built in (⚙️ → Inbox settings) with Copy buttons for every value.
 
-## Using it
+## Privacy
 
-- Every device that opens the page shows up on the radar.
-- **Tap a device** → choose **Photos**, **Files** or **Text**.
-- On a computer you can also **drag files onto a device**, or **paste** (Ctrl+V) when only one other device is around.
-- While sending you'll see live progress, speed, bytes and time left on both sides.
-- When something arrives you get **Open, Save, Share, Print** and **Copy** buttons (whichever fit the file type). Print works for photos, PDFs and text.
-- Tap your own name in the middle to rename your device.
+- **No keys or secrets live in this repo.** Each person sets up their own Cloudflare Worker; their keys are stored only on their own devices (browser storage).
+- Inbox files are encrypted on the sending device with AES‑256‑GCM. The key never leaves your devices — Cloudflare only stores scrambled bytes.
+- Files are deleted from the inbox as soon as they're accepted or declined, and automatically after 7 days if nobody does either.
+- Devices are linked by scanning a QR code; its data sits after the `#` in the link, so it's never sent to any server.
 
-## Notes
+## What's in here
 
-- Files are received automatically — anyone on your Wi‑Fi who opens the page can send to you, so use it on networks you trust.
-- The **Share** button needs a secure page, so it shows on the computer (`localhost`) but not on phones opening the `http://192.168…` address. Phones can still Save.
-- Keep your phone's screen on during big transfers; iOS may pause uploads when it locks.
-- Change the port with `PORT=5000 node server.js` (or `set PORT=5000` on Windows).
-- Zero dependencies. QR codes by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), bundled in `public/vendor`.
+| Path | What it is |
+|---|---|
+| `public/` | The website (what GitHub Pages serves) |
+| `public/worker.js` | The Cloudflare Worker you paste into your account for the Inbox |
+| `server.js` | Tiny local server for Nearby mode (no dependencies) |
+| `Start Quick Transfer.bat` | Double-click on Windows to start Nearby mode |
+| `worker/wrangler.toml` | Optional: deploy the Worker from the command line |
+| `.github/workflows/pages.yml` | Publishes `public/` to GitHub Pages |
+
+QR codes by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), bundled in `public/vendor`.

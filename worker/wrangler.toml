@@ -1,0 +1,10 @@
+# Optional: deploy the Inbox Worker from the command line instead of the dashboard.
+#   npx wrangler deploy
+#   npx wrangler secret put AUTH_TOKEN
+name = "quick-transfer"
+main = "../public/worker.js"
+compatibility_date = "2025-01-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "quick-transfer-inbox"
