@@ -19,11 +19,11 @@ You only do this once. If you're using someone else's copy of Quick Transfer, sk
 1. On GitHub, open your copy of this repository (or click **Fork** first to make your own copy).
 2. Click **Settings** (top of the repo page).
 3. In the left menu click **Pages**.
-4. Under **Build and deployment → Source**, choose **GitHub Actions**.
-5. Click the **Actions** tab at the top. If there's a run called **Deploy to GitHub Pages** with a red ✗, click it, then click **Re-run all jobs**. (If there's no run yet, click **Deploy to GitHub Pages** in the left list → **Run workflow**.)
-6. When it shows a green ✓, your site is live at:
+4. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+5. Under **Branch**, pick **main** and **/ (root)**, then click **Save**.
+6. Wait a minute or two, then refresh the page. It will say **Your site is live at**
    `https://YOUR-GITHUB-NAME.github.io/REPO-NAME/`
-   (For example `https://frenchbear1.github.io/Quick-Transfer/`.) Bookmark it on your computer and phone.
+   (for example `https://frenchbear1.github.io/Quick-Transfer/`). Bookmark it on your computer and phone.
 
 > **Tip:** On iPhone, open the link in Safari → Share → **Add to Home Screen** so it opens like an app.
 

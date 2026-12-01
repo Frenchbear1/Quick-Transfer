@@ -27,6 +27,6 @@ New here? Start with **[SETUP.md](SETUP.md)** — it walks through GitHub Pages,
 | `server.js` | Tiny local server for Nearby mode (no dependencies) |
 | `Start Quick Transfer.bat` | Double-click on Windows to start Nearby mode |
 | `worker/wrangler.toml` | Optional: deploy the Worker from the command line |
-| `.github/workflows/pages.yml` | Publishes `public/` to GitHub Pages |
+| `index.html` | Sends GitHub Pages visitors to the app in `public/` |
 
 QR codes by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), bundled in `public/vendor`.
