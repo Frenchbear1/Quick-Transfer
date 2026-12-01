@@ -1182,7 +1182,8 @@
           <ol class="sub-steps">
             <li>Go back to your Worker’s page (click <b>quick-transfer</b> near the top).</li>
             <li>Open <b>Bindings</b> (a tab, or inside <b>Settings</b>) and click <b>Add binding</b>.</li>
-            <li>Choose <b>R2 bucket</b>. Variable name: <code>BUCKET</code> (all capitals). Bucket: <code>quick-transfer-inbox</code>. Click <b>Add binding</b>.</li>
+            <li>In the list on the left, click <b>R2 bucket</b>. You’ll see some example code — <b>ignore it</b>, you don’t paste anything here. Click the blue <b>Add Binding</b> button at the bottom right.</li>
+            <li>On the next screen: <b>Variable name</b> → type <code>BUCKET</code> (all capitals, replacing anything already there). <b>R2 bucket</b> → pick the bucket you made. Click <b>Add Binding</b>.</li>
           </ol>
         </li>
         <li class="step">

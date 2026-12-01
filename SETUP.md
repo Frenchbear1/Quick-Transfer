@@ -61,10 +61,11 @@ Open your Quick Transfer site **on your computer**, tap **Inbox** → **Set up I
 ### Step 4 — Connect the bucket to the Worker
 1. Go back to your Worker's page (click **quick-transfer** near the top of the editor, or find it under Workers & Pages).
 2. Open **Bindings** (it's a tab, or inside **Settings**).
-3. Click **Add binding** → choose **R2 bucket**.
-4. **Variable name:** `BUCKET` (all capital letters — it must match exactly).
-5. **R2 bucket:** pick `quick-transfer-inbox`.
-6. Click **Add binding** (and **Deploy** if it asks).
+3. Click **Add binding**. In the list on the left, click **R2 bucket**.
+4. You'll see a block of example code — **ignore it**, nothing gets pasted here. Click the blue **Add Binding** button at the bottom right.
+5. On the next screen, **Variable name:** `BUCKET` (all capital letters — replace anything already there, like `MY_BUCKET`).
+6. **R2 bucket:** pick the bucket you made in Step 2 (any name is fine).
+7. Click **Add Binding** (and **Deploy** if it asks).
 
 ### Step 5 — Add your secret key
 1. On the Worker's page open **Settings → Variables and Secrets**.
