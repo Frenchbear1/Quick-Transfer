@@ -310,6 +310,7 @@
     Direct.send(peer, files, {
       signal: ctrl.signal,
       ringing: () => items.forEach((it) => { it.ringing = true; paint(it); }),
+      route: (r) => items.forEach((it) => { it.route = r; paint(it); }),
       started: (i) => { const it = items[i]; it.meter = new Meter(); it.meter.add(0); setState(it, 'active'); },
       progress: (i, b) => { const it = items[i]; it.bytes = Math.min(it.size, b); it.meter.add(it.bytes); schedulePaint(); },
       fileDone: (i) => { const it = items[i]; it.bytes = it.size; finish(it); },
@@ -361,6 +362,7 @@
     for (const it of items) { it.el.querySelector('.actions')?.remove(); if (it.state === 'pending') setState(it, 'waiting'); }
     updateBadge();
     offer.accept({
+      route: (r) => items.forEach((it) => { it.route = r; paint(it); }),
       started: (i) => { const it = items[i]; it.meter = new Meter(); it.meter.add(0); setState(it, 'active'); },
       progress: (i, b) => { const it = items[i]; if (!it) return; it.bytes = Math.min(it.size, b); it.meter.add(it.bytes); schedulePaint(); },
       fileDone: (i, chunks) => { const it = items[i]; it.bytes = it.size; gotFile(it, chunks); },
@@ -833,7 +835,7 @@
       const pct = it.size ? Math.min(100, (it.bytes / it.size) * 100) : 0;
       const spd = it.meter.speed();
       const left = spd > 0 ? (it.size - it.bytes) / spd : Infinity;
-      const extra = it.via === 'direct' ? ' · ⚡ direct' : it.via === 'inbox' ? (it.dir === 'out' ? ' · encrypting & uploading' : ' · downloading') : '';
+      const extra = it.via === 'direct' ? ` · ⚡ direct${routeLabel(it)}` : it.via === 'inbox' ? (it.dir === 'out' ? ' · encrypting & uploading' : ' · downloading') : '';
       meta.textContent = `${who} · ${fmtBytes(it.size)}${extra}`;
       el.querySelector('.bar i').style.width = `${pct}%`;
       stats.innerHTML = `<span><b>${Math.floor(pct)}%</b></span><span>${fmtBytes(it.bytes)} of ${fmtBytes(it.size)}</span><span><b>${fmtSpeed(spd)}</b></span><span>${fmtTime(left)} left</span>`;
@@ -844,7 +846,7 @@
       const secs = it.meter.elapsed();
       const avg = secs > 0 ? it.size / secs : 0;
       const outBox = it.via === 'inbox' && it.dir === 'out';
-      const word = it.dir === 'in' ? (it.via === 'direct' ? 'Received ⚡' : 'Received') : outBox ? 'Accepted' : it.via === 'direct' ? 'Sent ⚡ direct' : 'Sent';
+      const word = it.dir === 'in' ? (it.via === 'direct' ? `Received ⚡${routeLabel(it)}` : 'Received') : outBox ? 'Accepted' : it.via === 'direct' ? `Sent ⚡ direct${routeLabel(it)}` : 'Sent';
       meta.innerHTML = `<span class="ok">${word}</span> · ${esc(outBox ? `by ${it.doneBy || it.peerName}` : who)} · ${fmtBytes(it.size)}`;
       stats.innerHTML = !outBox && secs > 0 ? `<span>${fmtTime(secs)}</span><span>avg <b>${fmtSpeed(avg)}</b></span>` : '';
     } else if (it.state === 'failed') {
@@ -852,6 +854,8 @@
       stats.innerHTML = '';
     }
   }
+
+  const routeLabel = (it) => (it.route === 'local' ? ' (local Wi‑Fi)' : it.route === 'internet' ? ' (via internet)' : '');
 
   function finish(it, quiet) {
     if (!quiet) it.meter.add(it.size);

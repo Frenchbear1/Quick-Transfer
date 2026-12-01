@@ -87,6 +87,21 @@
     return sess;
   }
 
+  // Which route did the connection take? 'local' = same network, 'internet' = out and back
+  async function route(pc) {
+    try {
+      const stats = await pc.getStats();
+      let pair = null;
+      stats.forEach((r) => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId); });
+      if (!pair) stats.forEach((r) => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; });
+      if (!pair) return '';
+      const l = stats.get(pair.localCandidateId), rm = stats.get(pair.remoteCandidateId);
+      const t = [l?.candidateType, rm?.candidateType];
+      if (t.includes('relay')) return 'relay';
+      return t.every((x) => x === 'host') ? 'local' : 'internet';
+    } catch { return ''; }
+  }
+
   function openChannel(dc, ms) {
     if (dc.readyState === 'open') return Promise.resolve();
     return new Promise((res, rej) => {
@@ -134,6 +149,7 @@
 
       await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
       await openChannel(dc, 12_000).catch(() => { throw fallback(); });
+      route(pc).then((r) => cb.route && cb.route(r));
 
       // Acks from the receiver arrive on the channel
       const acks = new Map();
@@ -224,6 +240,8 @@
             } else if (j.t === 'bye') { finished = true; cb.done && cb.done(); setTimeout(cleanup, 500); }
           };
           dc.onclose = () => { if (!finished) fail('Connection lost'); };
+          dc.onopen = () => route(pc).then((r) => cb.route && cb.route(r));
+          if (dc.readyState === 'open') route(pc).then((r) => cb.route && cb.route(r));
         };
         try {
           await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
