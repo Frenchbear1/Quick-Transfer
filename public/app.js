@@ -15,10 +15,11 @@
 
   function fmtBytes(n) {
     if (!isFinite(n) || n < 0) return '—';
-    if (n < 1024) return `${Math.round(n)} B`;
+    // Decimal units (1 GB = 1,000,000,000 bytes) — same as Cloudflare and iPhone
+    if (n < 1000) return `${Math.round(n)} B`;
     const u = ['KB', 'MB', 'GB', 'TB'];
     let i = -1;
-    do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+    do { n /= 1000; i++; } while (n >= 1000 && i < u.length - 1);
     return `${n < 10 ? n.toFixed(1) : Math.round(n)} ${u[i]}`;
   }
   const fmtSpeed = (bps) => (bps > 0 ? `${fmtBytes(bps)}/s` : '—');
@@ -264,16 +265,36 @@
     }
   }
 
+  // Inbox uploads run one at a time, so each one checks for room only after the
+  // previous one has finished — the Worker enforces the hard limit either way.
+  const WORKER_VERSION = 2;
+  let boxQueue = Promise.resolve();
+  const storedSize = (size) => size + Math.max(1, Math.ceil(size / (8 * 1024 * 1024))) * 28;
+  const freeBytes = () => (box.usage ? Math.max(0, box.usage.cap - box.usage.used - box.usage.reserved) : Infinity);
+
   function boxSend(peerId, files, kind) {
     const peer = box.devices.find((p) => p.id === peerId);
     if (!peer) return;
     for (const file of files) {
       const it = newOut(file, kind, peer, 'inbox');
-      const ctrl = new AbortController();
-      it.cancel = () => ctrl.abort();
-      it.meter.add(0);
-      setState(it, 'active');
-      Inbox.upload(file, {
+      it.cancel = () => fail(it, 'Cancelled');
+      boxQueue = boxQueue
+        .then(() => (it.state === 'waiting' ? boxUpload(it, file, peerId, kind) : null))
+        .catch((e) => fail(it, e.message || 'Upload failed'));
+    }
+  }
+
+  async function boxUpload(it, file, peerId, kind) {
+    await boxSync(); // fresh usage numbers before checking for room
+    if (storedSize(file.size) > freeBytes()) {
+      fail(it, `Not enough room — ${fmtBytes(freeBytes())} free in your inbox`);
+      return;
+    }
+    const ctrl = new AbortController();
+    it.cancel = () => ctrl.abort();
+    it.meter.add(0);
+    setState(it, 'active');
+    return Inbox.upload(file, {
         to: peerId, from: inboxId, fromName: myName, kind, signal: ctrl.signal,
         onProgress: (sent, total) => { it.bytes = Math.min(it.size, total ? (sent / total) * it.size : 0); it.meter.add(it.bytes); schedulePaint(); },
       }).then((id) => {
@@ -286,27 +307,51 @@
         it.el.classList.remove('flash'); void it.el.offsetWidth; it.el.classList.add('flash');
         celebrate(peerId);
         saveSent();
-      }).catch((e) => fail(it, e.name === 'AbortError' ? 'Cancelled' : e.message));
-    }
+        boxSync();
+      }).catch((e) => { fail(it, e.name === 'AbortError' ? 'Cancelled' : e.message); boxSync(); });
   }
 
   async function takeBack(it) {
     if (!it.boxId) return;
-    try { await Inbox.takeBack(it.boxId); fail(it, 'Taken back'); saveSent(); }
+    try { await Inbox.takeBack(it.boxId); fail(it, 'Taken back'); saveSent(); boxSync(); }
     catch (e) { toast(e.message); }
   }
 
-  let syncing = false;
-  async function boxSync({ beat } = {}) {
-    if (!Inbox.ready() || syncing) return;
-    syncing = true;
+  function renderUsage() {
+    const el = $('#usage');
+    const u = box.usage;
+    const show = mode === 'inbox' && Inbox.ready() && u;
+    el.hidden = !show;
+    if (!show) return;
+    const total = u.used + u.reserved;
+    const pct = u.cap ? Math.min(100, (total / u.cap) * 100) : 0;
+    el.classList.toggle('warn', pct >= 75 && pct < 92);
+    el.classList.toggle('full', pct >= 92);
+    el.querySelector('i').style.width = `${pct}%`;
+    el.querySelector('span').textContent = box.outdated
+      ? 'Your Worker needs an update — tap here'
+      : `${fmtBytes(total)} of ${fmtBytes(u.cap)} used${u.reserved ? ` · ${fmtBytes(u.reserved)} uploading` : ''}`;
+    el.classList.toggle('outdated', !!box.outdated);
+  }
+
+  let syncing = null;
+  async function boxSync(opts) {
+    if (!Inbox.ready()) return;
+    if (syncing) return syncing; // join the one already running
+    syncing = doSync(opts || {}).finally(() => { syncing = null; });
+    return syncing;
+  }
+
+  async function doSync({ beat } = {}) {
     const now = Date.now();
     beat = beat || now - box.lastBeat > 120_000;
     try {
       const d = await Inbox.sync({ id: inboxId, name: myName, type: myType, os: myOS, beat });
       if (beat) box.lastBeat = now;
       box.online = true; box.err = '';
-      box.usage = { used: d.usedBytes, cap: d.capBytes, ttl: d.ttlDays };
+      box.usage = { used: d.usedBytes, reserved: d.reservedBytes || 0, cap: d.capBytes, ttl: d.ttlDays };
+      box.outdated = (d.version || 1) < WORKER_VERSION;
+      renderUsage();
 
       box.devices = d.devices
         .filter((x) => x.id !== inboxId)
@@ -356,8 +401,6 @@
       updateBadge();
     } catch (e) {
       box.online = false; box.err = e.message;
-    } finally {
-      syncing = false;
     }
     updateStatus();
   }
@@ -383,7 +426,7 @@
       });
       it.bytes = it.size;
       await gotFile(it, chunks);
-      Inbox.accept(it.boxId, myName).catch(() => {});
+      Inbox.accept(it.boxId, myName).catch(() => {}).finally(() => boxSync());
       updateBadge();
     } catch (e) {
       if (e.name === 'AbortError') { it.bytes = 0; setState(it, 'pending'); addPendingActions(it); return; }
@@ -402,6 +445,7 @@
     try {
       await Inbox.decline(it.boxId, myName);
       removeCard(it);
+      boxSync();
     } catch (e) { toast(e.message); }
   }
 
@@ -451,6 +495,7 @@
       tx.textContent = box.online ? 'Inbox connected' : (box.err || 'Connecting to your inbox…');
     }
     $('#addDeviceLabel').textContent = mode === 'inbox' && !Inbox.ready() ? 'Set up' : 'Add device';
+    renderUsage();
     hint();
   }
 
@@ -677,7 +722,7 @@
     el.querySelector('.x').title = it.state === 'parked' ? 'Take back' : 'Cancel';
     if (it.state === 'waiting') {
       meta.textContent = `${who} · ${fmtBytes(it.size)}`;
-      stats.innerHTML = `<span>${it.dir === 'out' ? 'Waiting for device…' : 'Connecting…'}</span>`;
+      stats.innerHTML = `<span>${it.dir === 'out' ? (it.via === 'inbox' ? 'Queued…' : 'Waiting for device…') : 'Connecting…'}</span>`;
     } else if (it.state === 'pending') {
       meta.textContent = `${who} · ${fmtBytes(it.size)} · ${ago(it.at || Date.now())}`;
       stats.innerHTML = '<span class="live"><i></i>Waiting for you</span>';
@@ -1062,6 +1107,7 @@
   $('#setupBack').onclick = () => closeSetup();
   $('#gearBtn').onclick = () => openSetup();
   $('#setupCta').onclick = () => openSetup();
+  $('#usage').onclick = () => openSetup();
 
   function openSetup() {
     renderSetup();
@@ -1192,15 +1238,24 @@
   async function renderConnected(justLinked) {
     const c = Inbox.config();
     const auth = await Inbox.authToken();
+    await boxSync();
     const u = box.usage;
-    const pct = u && u.cap ? Math.min(100, (u.used / u.cap) * 100) : 0;
+    const total = u ? u.used + u.reserved : 0;
+    const pct = u && u.cap ? Math.min(100, (total / u.cap) * 100) : 0;
     const link = Inbox.shareLink(appBase());
     pageBody.innerHTML = `
       ${justLinked ? `<div class="success">${I.check}<div><b>You’re connected!</b><br>Now link your other devices below.</div></div>` : ''}
+      ${box.outdated ? `<div class="step warnbox">
+        <h4>Update your Worker</h4>
+        <p>Quick Transfer has a newer Worker with a stricter storage limit. In Cloudflare open <b>Workers &amp; Pages → quick-transfer → Edit code</b>, press <b>Ctrl+A</b> then <b>Delete</b>, paste the new code, and click <b>Deploy</b>. Your files, devices and secret stay as they are.</p>
+        <button class="mini strong" id="copyWorker2" type="button"><span>Copy new Worker code</span></button>
+      </div>` : ''}
       <div class="step">
         <h4>Your inbox</h4>
         <p class="mono">${esc(c.url)}</p>
-        ${u ? `<div class="usage"><div class="bar"><i style="width:${pct}%"></i></div><span>${fmtBytes(u.used)} of ${fmtBytes(u.cap)} waiting · files nobody accepts are deleted after ${u.ttl} days</span></div>` : ''}
+        ${u ? `<div class="usage big ${pct >= 92 ? 'full' : pct >= 75 ? 'warn' : ''}"><div class="bar"><i style="width:${pct}%"></i></div>
+          <span><b>${fmtBytes(total)}</b> of ${fmtBytes(u.cap)} used${u.reserved ? ` (${fmtBytes(u.reserved)} still uploading)` : ''} · ${fmtBytes(Math.max(0, u.cap - total))} free</span></div>
+          <p class="note">Hard limit: the inbox never holds more than ${fmtBytes(u.cap)} — under Cloudflare’s free 10 GB. Space is reserved before each upload starts, so even several uploads at once can’t go over. Files are deleted as soon as they’re accepted or declined, and after ${u.ttl} days if nobody does either.</p>` : ''}
       </div>
 
       <div class="step">
@@ -1232,6 +1287,10 @@
         <button class="mini" id="unlinkBtn" type="button"><span>Disconnect</span></button>
       </div>`;
     wireCopies(pageBody);
+    if ($('#copyWorker2')) $('#copyWorker2').onclick = async (e) => {
+      const b = e.currentTarget;
+      try { await copyText(await (await fetch('worker.js', { cache: 'no-store' })).text(), b); } catch { flashBtn(b, 'Couldn’t load code'); }
+    };
     $('#copyJoin2').onclick = (e) => copyText(link, e.currentTarget);
     $('#unlinkBtn').onclick = () => {
       if (!confirm('Disconnect this device from the Inbox?')) return;

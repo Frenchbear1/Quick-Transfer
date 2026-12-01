@@ -437,3 +437,19 @@ details.step summary::after { content: "›"; font-size: 22px; color: var(--mute
 details.step[open] summary::after { transform: rotate(90deg); }
 details.step[open] summary { margin-bottom: 10px; }
 .step.danger h4 { color: var(--bad); }
+
+/* storage meter */
+.usage-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; padding: 8px 14px;
+  border-radius: 14px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.usage-chip .ubar { display: block; width: 180px; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.usage-chip .ubar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--grad); transition: width .6s cubic-bezier(.3,1,.4,1); }
+.usage-chip.warn .ubar i, .usage.warn .bar i { background: #f59e0b; }
+.usage-chip.full .ubar i, .usage.full .bar i { background: var(--bad); }
+.usage-chip.full span { color: var(--bad); font-weight: 600; }
+.usage-chip.outdated span { color: #d97706; font-weight: 600; }
+.usage.big .bar { height: 10px; }
+.usage.big span b { color: var(--text); }
+.step.warnbox { box-shadow: 0 0 0 2px #f59e0b, var(--shadow); }
+.step.warnbox h4 { color: #d97706; }

@@ -152,11 +152,19 @@ On your Worker → **Settings → Variables and Secrets** you can add plain-text
 | Name | Default | What it does |
 |---|---|---|
 | `TTL_DAYS` | `7` | Delete files nobody accepted after this many days |
-| `CAP_GB` | `9.5` | Maximum total size waiting in the inbox |
+| `CAP_GB` | `9.5` | Maximum total size in the inbox. Can be set lower, never higher than 9.5 |
+
+## Storage limit & usage
+
+- The Worker has a **hard limit of 9.5 GB** (9,500,000,000 bytes), safely under Cloudflare's free 10 GB. It's written into the Worker code, so even setting `CAP_GB` higher can't raise it.
+- Space is **reserved before each upload starts** and checked against everything already stored *plus* everything still uploading — so several files sent at once can't add up past the limit, and no upload can grow bigger than the space it reserved.
+- Uploads someone abandons halfway (closed the tab) are cleaned up after a day.
+- In the **Inbox** tab, a meter under the radar shows how much is used. It turns orange at 75% and red near full. Tap it for details.
+- If a file won't fit, it's refused before uploading, with a message saying how much room is left.
 
 ## Updating the Worker later
 
-If Quick Transfer gets an update that changes `worker.js`, repeat Step 3's steps 5–9 (Edit code → select all → paste → Deploy). Your bucket, secret and devices stay as they are.
+If Quick Transfer gets an update that changes `worker.js`, the app tells you (*"Your Worker needs an update"* under the radar and in ⚙️ settings, with a **Copy new Worker code** button). Repeat Step 3's steps 5–9 (Edit code → select all → paste → Deploy). Your bucket, secret and devices stay as they are.
 
 ## Advanced: deploy with Wrangler instead
 
