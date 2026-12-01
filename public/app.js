@@ -44,7 +44,7 @@
       const now = performance.now();
       if (!this.start) this.start = now;
       this.samples.push([now, bytes]);
-      while (this.samples.length > 2 && now - this.samples[0][0] > 1500) this.samples.shift();
+      while (this.samples.length > 2 && now - this.samples[0][0] > 3000) this.samples.shift();
     }
     speed() {
       const s = this.samples;
@@ -795,6 +795,7 @@
   }
 
   function setState(it, state) {
+    if (state === 'active' && it.state !== 'active') { it.spd = 0; it.statsAt = 0; }
     it.state = state;
     it.el.classList.toggle('waiting', state === 'waiting');
     it.el.classList.toggle('pending', state === 'pending');
@@ -833,11 +834,18 @@
       stats.innerHTML = '<span class="live"><i></i>Waiting for you</span>';
     } else if (it.state === 'active') {
       const pct = it.size ? Math.min(100, (it.bytes / it.size) * 100) : 0;
-      const spd = it.meter.speed();
-      const left = spd > 0 ? (it.size - it.bytes) / spd : Infinity;
+      el.querySelector('.bar i').style.width = `${pct}%`;
+      // The bar moves every frame; the numbers only refresh twice a second so they're readable
+      const t = performance.now();
+      if (it.statsAt && t - it.statsAt < 500 && stats.childElementCount) return;
+      it.statsAt = t;
+      const raw = it.meter.speed();
+      it.spd = it.spd ? it.spd * 0.65 + raw * 0.35 : raw;
+      const spd = it.spd;
+      let left = spd > 0 ? (it.size - it.bytes) / spd : Infinity;
+      if (left > 60) left = Math.round(left / 10) * 10; else if (left > 15) left = Math.round(left / 5) * 5;
       const extra = it.via === 'direct' ? ` · ⚡ direct${routeLabel(it)}` : it.via === 'inbox' ? (it.dir === 'out' ? ' · encrypting & uploading' : ' · downloading') : '';
       meta.textContent = `${who} · ${fmtBytes(it.size)}${extra}`;
-      el.querySelector('.bar i').style.width = `${pct}%`;
       stats.innerHTML = `<span><b>${Math.floor(pct)}%</b></span><span>${fmtBytes(it.bytes)} of ${fmtBytes(it.size)}</span><span><b>${fmtSpeed(spd)}</b></span><span>${fmtTime(left)} left</span>`;
     } else if (it.state === 'parked') {
       meta.innerHTML = `<span class="ok">In inbox</span> · ${esc(who)} · ${fmtBytes(it.size)}`;
