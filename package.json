@@ -1,0 +1,10 @@
+{
+  "name": "quick-transfer",
+  "version": "1.0.0",
+  "description": "Send files, photos and text between devices on the same Wi-Fi, right from the browser.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}

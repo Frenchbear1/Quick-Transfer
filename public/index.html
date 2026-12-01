@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f4f5fb" media="(prefers-color-scheme: light)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Quick Transfer" />
+  <title>Quick Transfer</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" /></svg>
+      </span>
+      <span>Quick Transfer</span>
+    </div>
+    <button class="pill" id="addDeviceBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/></svg>
+      Add device
+    </button>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div class="radar" id="radar">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+        <div class="sweep"></div>
+        <svg class="beams" id="beams" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div id="peers"></div>
+        <button class="me" id="meBtn" type="button" title="Tap to rename this device">
+          <span class="avatar" id="meAvatar"></span>
+          <span class="me-name" id="meName">…</span>
+          <span class="me-sub">You · tap to rename</span>
+        </button>
+      </div>
+
+      <div class="status" id="status">
+        <span class="dot"></span><span id="statusText">Connecting…</span>
+      </div>
+      <p class="hint" id="hint">Open Quick Transfer on another device on the same Wi‑Fi.</p>
+    </section>
+
+    <section class="activity">
+      <div class="activity-head">
+        <h2>Activity</h2>
+        <button class="link" id="clearBtn" type="button" hidden>Clear</button>
+      </div>
+      <div id="list" class="list">
+        <div class="empty" id="emptyList">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <p>Files you send and receive show up here.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Drop overlay (desktop) -->
+  <div class="drop" id="drop"><div><strong>Drop to send</strong><span id="dropTarget"></span></div></div>
+
+  <!-- Bottom sheet -->
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+    <div class="grab"><span></span></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+
+  <input type="file" id="pickMedia" accept="image/*,video/*" multiple hidden />
+  <input type="file" id="pickFiles" multiple hidden />
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
