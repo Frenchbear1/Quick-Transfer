@@ -6,10 +6,15 @@
   <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#f4f5fb" media="(prefers-color-scheme: light)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Quick Transfer" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Transfer" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="application-name" content="Quick Transfer" />
   <title>Quick Transfer</title>
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -97,6 +102,14 @@
         <p>This is what your other devices see.</p>
         <div class="row"><input type="text" id="nameIn" maxlength="40" autocomplete="off" /><button class="mini strong" id="saveName" type="button"><span>Save</span></button></div>
       </div>
+      <div class="step install" id="installCard" hidden>
+        <h4>📲 Install on your iPhone</h4>
+        <ol class="sub-steps">
+          <li>In Safari, tap the <b>Share</b> button (the square with the arrow).</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+          <li>The installed app keeps its own settings, separate from Safari. To link it: here in Safari open <b>⚙️ Settings → Link another device → Copy link</b>, then open the new app, tap <b>Set up</b>, paste the link into <b>Already set up?</b> and tap <b>Join</b>.</li>
+        </ol>
+      </div>
       <div class="step toggles">
         <label class="tog"><span><b>Save received files automatically</b><small>Downloads each file as soon as it arrives</small></span><input type="checkbox" id="autosaveIn" /><i></i></label>
         <label class="tog"><span><b>Notify me when something arrives</b><small>Shows a notification while Quick Transfer is in the background</small></span><input type="checkbox" id="notifyIn" /><i></i></label>
@@ -129,5 +142,9 @@
   <script src="inbox.js"></script>
   <script src="direct.js"></script>
   <script src="app.js"></script>
+  <script>
+    // Installable app: cache the app files so it opens instantly (skipped on the local Nearby server)
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
 </body>
 </html>

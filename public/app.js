@@ -1262,7 +1262,11 @@
   $('#setupCta').onclick = () => openSetup();
   $('#usage').onclick = () => openSetup();
 
+  const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || isIPad;
+
   function openSetup() {
+    $('#installCard').hidden = !(isIOS && !isStandalone());
     $('#nameIn').value = myName;
     $('#autosaveIn').checked = prefs.autosave();
     $('#notifyIn').checked = prefs.notify();
@@ -1310,7 +1314,9 @@
 
       <div class="step join">
         <h4>${onPhone ? 'Already set up on your laptop?' : 'Already set up on another device?'}</h4>
-        <p>On that device open <b>⚙️ Settings</b> and scan its <b>Link another device</b> QR code with this device’s camera. Or paste the link here:</p>
+        ${isStandalone()
+          ? '<p>In the installed app, scanning a QR code opens Safari instead of the app — so paste the link: on a linked device open <b>⚙️ Settings → Link another device → Copy link</b>, then paste it here.</p>'
+          : '<p>On that device open <b>⚙️ Settings</b> and scan its <b>Link another device</b> QR code with this device’s camera. Or paste the link here:</p>'}
         <div class="row"><input type="text" id="joinIn" placeholder="Paste link…" autocomplete="off" /><button class="mini strong" id="joinBtn" type="button"><span>Join</span></button></div>
       </div>
 
