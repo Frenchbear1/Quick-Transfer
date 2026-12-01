@@ -3,9 +3,10 @@
 A tiny Blip/AirDrop-style web app for sending photos, files and text between your devices.
 
 - **Nearby** — same Wi‑Fi, straight from device to device, very fast. Needs your computer running a small server.
+- **⚡ Direct** — when both devices have the site open, files go device-to-device at Wi‑Fi speed (WebRTC). No `.bat` needed.
 - **Inbox** — send to a device that's **asleep or off**. Files are encrypted on your device and wait in **your own free Cloudflare account** until you open the other device and tap **Accept** or **Decline**. Works from anywhere.
 
-Live progress, speed and time left while sending. After receiving: **Open, Save, Share, Print, Copy**.
+Live progress, speed and time left while sending. Auto-accept per device, auto-save, notifications. After receiving: **Open, Save, Share, Print, Copy**.
 
 ## 👉 [Step-by-step setup guide](SETUP.md)
 

@@ -267,7 +267,20 @@
 
   // Inbox uploads run one at a time, so each one checks for room only after the
   // previous one has finished — the Worker enforces the hard limit either way.
-  const WORKER_VERSION = 2;
+  const WORKER_VERSION = 3;
+
+  // ---------- preferences (stored on this device only) ----------
+  const prefs = {
+    trust: () => store.json('qt-trust', {}),
+    trusted: (id) => prefs.trust()[id] !== false,            // auto-accept is on unless you turn it off
+    setTrust(id, on) { const t = prefs.trust(); t[id] = !!on; store.set('qt-trust', JSON.stringify(t)); },
+    autosave: () => store.get('qt-autosave') === '1',
+    notify: () => store.get('qt-notify') === '1' && 'Notification' in window && Notification.permission === 'granted',
+  };
+  function notifyArrival(text) {
+    if (!prefs.notify() || document.visibilityState === 'visible') return;
+    try { const n = new Notification('Quick Transfer', { body: text, icon: 'icon.svg', tag: 'qt' }); n.onclick = () => { window.focus(); n.close(); }; } catch {}
+  }
   let boxQueue = Promise.resolve();
   const storedSize = (size) => size + Math.max(1, Math.ceil(size / (8 * 1024 * 1024))) * 28;
   const freeBytes = () => (box.usage ? Math.max(0, box.usage.cap - box.usage.used - box.usage.reserved) : Infinity);
@@ -275,13 +288,91 @@
   function boxSend(peerId, files, kind) {
     const peer = box.devices.find((p) => p.id === peerId);
     if (!peer) return;
-    for (const file of files) {
-      const it = newOut(file, kind, peer, 'inbox');
-      it.cancel = () => fail(it, 'Cancelled');
-      boxQueue = boxQueue
-        .then(() => (it.state === 'waiting' ? boxUpload(it, file, peerId, kind) : null))
-        .catch((e) => fail(it, e.message || 'Upload failed'));
-    }
+    const items = files.map((file) => newOut(file, kind, peer, 'inbox'));
+    // Online right now? Try a direct device-to-device connection first (Wi‑Fi speed).
+    if (directReady() && peer.online) return sendDirect(peer, files, items, kind);
+    items.forEach((it, i) => queueInbox(it, files[i], peerId, kind));
+  }
+
+  function queueInbox(it, file, peerId, kind) {
+    it.via = 'inbox';
+    it.cancel = () => fail(it, 'Cancelled');
+    if (it.state !== 'waiting') setState(it, 'waiting');
+    boxQueue = boxQueue
+      .then(() => (it.state === 'waiting' ? boxUpload(it, file, peerId, kind) : null))
+      .catch((e) => fail(it, e.message || 'Upload failed'));
+  }
+
+  function sendDirect(peer, files, items, kind) {
+    const ctrl = new AbortController();
+    for (const it of items) { it.via = 'direct'; it.cancel = () => ctrl.abort(); paint(it); }
+    files.forEach((f) => { f.kind = kind; });
+    Direct.send(peer, files, {
+      signal: ctrl.signal,
+      ringing: () => items.forEach((it) => { it.ringing = true; paint(it); }),
+      started: (i) => { const it = items[i]; it.meter = new Meter(); it.meter.add(0); setState(it, 'active'); },
+      progress: (i, b) => { const it = items[i]; it.bytes = Math.min(it.size, b); it.meter.add(it.bytes); schedulePaint(); },
+      fileDone: (i) => { const it = items[i]; it.bytes = it.size; finish(it); },
+    }).catch((e) => {
+      const left = items.map((it, i) => [it, i]).filter(([it]) => it.state === 'waiting' || it.state === 'active');
+      if (e.code === 'fallback') {
+        // Couldn't reach it directly (asleep, tab closed, strict network) — use the inbox instead
+        left.forEach(([it, i]) => { it.bytes = 0; it.note = 'Not reachable directly — sending to inbox'; queueInbox(it, files[i], peer.id, kind); });
+      } else if (e.code === 'declined') left.forEach(([it]) => fail(it, `Declined by ${peer.name}`));
+      else if (e.code === 'cancelled') left.forEach(([it]) => fail(it, 'Cancelled'));
+      else left.forEach(([it]) => fail(it, e.message || 'Connection lost'));
+    });
+  }
+
+  // ---------- receiving directly ----------
+  let directOn = false;
+  const directMe = { id: inboxId, name: myName };
+  const directReady = () => directOn;
+  function startDirect() {
+    if (directOn || box.outdated || !window.Direct || !Direct.supported()) return;
+    directOn = true;
+    Direct.start({
+      me: directMe,
+      api: (path, opts) => Inbox.api(path, opts),
+      onIncoming: { offer: directOffer, cancelled: (sid) => {
+        for (const it of activity.values()) if (it.offer && it.offer.sid === sid && ['pending', 'waiting'].includes(it.state)) removeCard(it);
+      } },
+    });
+  }
+
+  function directOffer(offer) {
+    const auto = prefs.trusted(offer.from);
+    const items = offer.files.map((f) => ({
+      id: uid(), via: 'direct', dir: 'in', kind: f.kind || 'file', peerId: offer.from, peerName: offer.fromName,
+      name: f.name, size: f.size, type: f.type || 'application/octet-stream',
+      bytes: 0, state: auto ? 'waiting' : 'pending', meter: new Meter(), at: Date.now(), offer,
+    }));
+    offer.items = items;
+    for (const it of items) { activity.set(it.id, it); addCard(it); }
+    const what = items.length > 1 ? `${items.length} files` : items[0]?.kind === 'text' ? 'a message' : `“${items[0]?.name}”`;
+    toast(`${offer.fromName} is sending ${what}`, items[0]);
+    notifyArrival(`${offer.fromName} is sending ${what}`);
+    updateBadge();
+    if (auto) acceptDirect(offer);
+  }
+
+  function acceptDirect(offer) {
+    const items = offer.items;
+    for (const it of items) { it.el.querySelector('.actions')?.remove(); if (it.state === 'pending') setState(it, 'waiting'); }
+    updateBadge();
+    offer.accept({
+      started: (i) => { const it = items[i]; it.meter = new Meter(); it.meter.add(0); setState(it, 'active'); },
+      progress: (i, b) => { const it = items[i]; if (!it) return; it.bytes = Math.min(it.size, b); it.meter.add(it.bytes); schedulePaint(); },
+      fileDone: (i, chunks) => { const it = items[i]; it.bytes = it.size; gotFile(it, chunks); },
+      // If we never got going, the sender switches to the inbox — so just clear these cards quietly
+      failed: (e) => items.filter((it) => it.state === 'waiting' || it.state === 'active')
+        .forEach((it) => (it.state === 'waiting' || /Could not connect|Cancelled by sender/.test(e.message) ? removeCard(it) : fail(it, e.message))),
+    });
+  }
+
+  function declineDirect(offer) {
+    offer.decline();
+    offer.items.forEach(removeCard);
   }
 
   async function boxUpload(it, file, peerId, kind) {
@@ -344,18 +435,23 @@
 
   async function doSync({ beat } = {}) {
     const now = Date.now();
-    beat = beat || now - box.lastBeat > 120_000;
+    beat = beat || now - box.lastBeat > 60_000;
     try {
       const d = await Inbox.sync({ id: inboxId, name: myName, type: myType, os: myOS, beat });
       if (beat) box.lastBeat = now;
       box.online = true; box.err = '';
       box.usage = { used: d.usedBytes, reserved: d.reservedBytes || 0, cap: d.capBytes, ttl: d.ttlDays };
       box.outdated = (d.version || 1) < WORKER_VERSION;
+      if (!box.outdated) startDirect();
+      if ($('#setupPage').classList.contains('on')) renderDevices();
       renderUsage();
 
       box.devices = d.devices
         .filter((x) => x.id !== inboxId)
-        .map((x) => ({ ...x, sub: d.now - Number(x.seen) < 180_000 ? 'Online' : `Seen ${ago(Number(x.seen))}` }))
+        .map((x) => {
+          const online = d.now - Number(x.seen) < 120_000;
+          return { ...x, online, sub: online ? 'Online' : `Seen ${ago(Number(x.seen))}` };
+        })
         .sort((a, b) => Number(b.seen) - Number(a.seen))
         .slice(0, 8);
       if (mode === 'inbox') renderPeers();
@@ -376,6 +472,8 @@
         activity.set(it.id, it);
         addCard(it);
         toast(`${it.peerName} sent ${it.kind === 'text' ? 'a message' : `“${it.name}”`}`, it);
+        notifyArrival(`${it.peerName} sent ${it.kind === 'text' ? 'a message' : it.name}`);
+        if (prefs.trusted(item.from)) acceptItem(it);
       }
       for (const it of activity.values()) {
         if (it.via === 'inbox' && it.dir === 'in' && it.state === 'pending' && !liveIn.has(it.boxId)) removeCard(it); // picked up elsewhere or expired
@@ -688,8 +786,8 @@
     const row = h('<div class="actions"></div>');
     const a = h(`<button class="act primary" type="button">${I.down}<span>Accept</span></button>`);
     const d = h(`<button class="act" type="button">${I.x}<span>Decline</span></button>`);
-    a.onclick = () => acceptItem(it);
-    d.onclick = () => declineItem(it);
+    a.onclick = () => (it.via === 'direct' ? acceptDirect(it.offer) : acceptItem(it));
+    d.onclick = () => (it.via === 'direct' ? declineDirect(it.offer) : declineItem(it));
     row.append(a, d);
     it.el.appendChild(row);
   }
@@ -722,7 +820,12 @@
     el.querySelector('.x').title = it.state === 'parked' ? 'Take back' : 'Cancel';
     if (it.state === 'waiting') {
       meta.textContent = `${who} · ${fmtBytes(it.size)}`;
-      stats.innerHTML = `<span>${it.dir === 'out' ? (it.via === 'inbox' ? 'Queued…' : 'Waiting for device…') : 'Connecting…'}</span>`;
+      let w;
+      if (it.dir === 'in') w = it.via === 'direct' ? 'Connecting directly…' : 'Connecting…';
+      else if (it.via === 'direct') w = it.ringing ? `Waiting for ${esc(it.peerName)} to accept…` : 'Connecting directly…';
+      else if (it.via === 'inbox') w = it.note ? esc(it.note) : 'Queued…';
+      else w = 'Waiting for device…';
+      stats.innerHTML = `<span class="live"><i></i>${w}</span>`;
     } else if (it.state === 'pending') {
       meta.textContent = `${who} · ${fmtBytes(it.size)} · ${ago(it.at || Date.now())}`;
       stats.innerHTML = '<span class="live"><i></i>Waiting for you</span>';
@@ -730,7 +833,7 @@
       const pct = it.size ? Math.min(100, (it.bytes / it.size) * 100) : 0;
       const spd = it.meter.speed();
       const left = spd > 0 ? (it.size - it.bytes) / spd : Infinity;
-      const extra = it.via === 'inbox' ? (it.dir === 'out' ? ' · encrypting & uploading' : ' · downloading') : '';
+      const extra = it.via === 'direct' ? ' · ⚡ direct' : it.via === 'inbox' ? (it.dir === 'out' ? ' · encrypting & uploading' : ' · downloading') : '';
       meta.textContent = `${who} · ${fmtBytes(it.size)}${extra}`;
       el.querySelector('.bar i').style.width = `${pct}%`;
       stats.innerHTML = `<span><b>${Math.floor(pct)}%</b></span><span>${fmtBytes(it.bytes)} of ${fmtBytes(it.size)}</span><span><b>${fmtSpeed(spd)}</b></span><span>${fmtTime(left)} left</span>`;
@@ -741,7 +844,7 @@
       const secs = it.meter.elapsed();
       const avg = secs > 0 ? it.size / secs : 0;
       const outBox = it.via === 'inbox' && it.dir === 'out';
-      const word = it.dir === 'in' ? 'Received' : outBox ? 'Accepted' : 'Sent';
+      const word = it.dir === 'in' ? (it.via === 'direct' ? 'Received ⚡' : 'Received') : outBox ? 'Accepted' : it.via === 'direct' ? 'Sent ⚡ direct' : 'Sent';
       meta.innerHTML = `<span class="ok">${word}</span> · ${esc(outBox ? `by ${it.doneBy || it.peerName}` : who)} · ${fmtBytes(it.size)}`;
       stats.innerHTML = !outBox && secs > 0 ? `<span>${fmtTime(secs)}</span><span>avg <b>${fmtSpeed(avg)}</b></span>` : '';
     } else if (it.state === 'failed') {
@@ -781,6 +884,7 @@
     }
     it.el.querySelector('.c-name').textContent = it.kind === 'text' ? 'Text message' : it.name;
     finish(it);
+    if (prefs.autosave() && it.kind !== 'text') save(it);
   }
 
   $('#clearBtn').addEventListener('click', () => {
@@ -1048,6 +1152,7 @@
       myName = v;
       store.set('qt-name', v);
       $('#meName').textContent = v;
+      directMe.name = v;
       if (lan.available) lanConnect();
       if (Inbox.ready()) boxSync({ beat: true });
     }
@@ -1055,6 +1160,49 @@
   }
   $('#saveName').onclick = saveName;
   $('#nameIn').onkeydown = (e) => { if (e.key === 'Enter') saveName(); };
+
+  // ---------- settings: toggles + devices list ----------
+  $('#autosaveIn').onchange = (e) => store.set('qt-autosave', e.target.checked ? '1' : '0');
+  $('#notifyIn').onchange = async (e) => {
+    if (!e.target.checked) return store.set('qt-notify', '0');
+    if (!('Notification' in window)) { e.target.checked = false; return toast('This browser can’t show notifications here'); }
+    const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (p !== 'granted') { e.target.checked = false; return toast('Notifications are blocked — allow them in your browser’s site settings'); }
+    store.set('qt-notify', '1');
+  };
+
+  function devRow({ id, name, type, sub, me: isMe, removable = true }) {
+    const on = prefs.trusted(id);
+    return `<div class="devrow" data-id="${esc(id)}">
+      <span class="dev-ic">${devIcon(type)}</span>
+      <span class="dev-txt"><b>${esc(name)}</b><small>${esc(sub || '')}</small></span>
+      ${isMe ? '<span class="dev-me">This device</span>' : `
+        <label class="tog small" title="Auto-accept"><span>Auto-accept</span><input type="checkbox" data-trust="${esc(id)}" ${on ? 'checked' : ''}/><i></i></label>
+        ${removable ? `<button class="dev-x" type="button" data-remove="${esc(id)}" title="Remove">${I.x}</button>` : ''}`}
+    </div>`;
+  }
+
+  function renderDevices() {
+    const sec = $('#devicesSection');
+    sec.hidden = !Inbox.ready();
+    if (sec.hidden) return;
+    const rows = [devRow({ id: inboxId, name: myName, type: myType, sub: myOS, me: true })]
+      .concat(box.devices.map((d) => devRow({ ...d, sub: `${d.os ? d.os + ' · ' : ''}${d.sub}` })))
+      .concat([devRow({ id: 'shortcut', name: 'iPhone Share-button Shortcut', type: 'phone', sub: 'Files sent with the Shortcut', removable: false })]);
+    $('#devRows').innerHTML = rows.join('');
+    for (const cb of $('#devRows').querySelectorAll('[data-trust]')) cb.onchange = () => prefs.setTrust(cb.dataset.trust, cb.checked);
+    for (const b of $('#devRows').querySelectorAll('[data-remove]')) {
+      b.onclick = async () => {
+        const d = box.devices.find((x) => x.id === b.dataset.remove);
+        if (!confirm(`Remove “${d ? d.name : 'this device'}” from your list?\n\nIt will come back if it opens Quick Transfer again. To lock a device out for good, start over with a new key.`)) return;
+        try {
+          await Inbox.api(`/device/${encodeURIComponent(b.dataset.remove)}/remove`, { method: 'POST', body: {} });
+          box.devices = box.devices.filter((x) => x.id !== b.dataset.remove);
+          renderDevices(); if (mode === 'inbox') renderPeers();
+        } catch (e) { toast(e.message); }
+      };
+    }
+  }
 
   // ---------- QR helper ----------
   function qrSvg(text) {
@@ -1104,6 +1252,9 @@
 
   function openSetup() {
     $('#nameIn').value = myName;
+    $('#autosaveIn').checked = prefs.autosave();
+    $('#notifyIn').checked = prefs.notify();
+    renderDevices();
     renderSetup();
     page.scrollTop = 0;
     page.classList.add('on');

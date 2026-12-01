@@ -98,6 +98,17 @@
         <p>This is what your other devices see.</p>
         <div class="row"><input type="text" id="nameIn" maxlength="40" autocomplete="off" /><button class="mini strong" id="saveName" type="button"><span>Save</span></button></div>
       </div>
+      <div class="step toggles">
+        <label class="tog"><span><b>Save received files automatically</b><small>Downloads each file as soon as it arrives</small></span><input type="checkbox" id="autosaveIn" /><i></i></label>
+        <label class="tog"><span><b>Notify me when something arrives</b><small>Shows a notification while Quick Transfer is in the background</small></span><input type="checkbox" id="notifyIn" /><i></i></label>
+      </div>
+      <div id="devicesSection" hidden>
+        <h3 class="section-title">Your devices</h3>
+        <div class="step devlist">
+          <p class="note" style="margin:0 0 6px !important">With <b>Auto-accept</b> on, files from that device are received right away — no Accept tap. When both devices are open, files go <b>⚡ direct</b> at Wi‑Fi speed; otherwise they wait in the inbox.</p>
+          <div id="devRows"></div>
+        </div>
+      </div>
       <h3 class="section-title">Inbox</h3>
       <div id="setupBody"></div>
     </div>
@@ -117,6 +128,7 @@
 
   <script src="vendor/qrcode.js"></script>
   <script src="inbox.js"></script>
+  <script src="direct.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -17,7 +17,8 @@
 // Files sent from the Quick Transfer app are encrypted on the sending device,
 // so this Worker (and Cloudflare) only ever see scrambled bytes.
 
-const VERSION = 2;
+const VERSION = 3;
+const SIGNAL_TTL = 90_000;                // direct-connection messages live 90s
 const HARD_CAP = 9_500_000_000;          // bytes — never more than this, whatever CAP_GB says
 const MAX_PART = 8 * 1024 * 1024 + 28;    // one encrypted 8 MiB chunk
 const RESERVE_TTL = 24 * 3600_000;        // abandoned uploads are cleaned up after a day
@@ -105,6 +106,44 @@ export default {
       // ---- health check ----
       if (path === '/ping') return json({ ok: true, version: VERSION, ttlDays, capBytes });
       if (path === '/usage') return json({ ...(await usage(env)), capBytes, version: VERSION });
+
+      // ---- Direct mode: tiny mailbox per device so two browsers can find each other.
+      // Only connection details pass through here (a few KB); files go device-to-device.
+      if (path === '/signal' && request.method === 'POST') {
+        const b = await request.json();
+        const to = clip(b.to, 60);
+        if (!to || !b.msg) return json({ error: 'bad signal' }, 400);
+        const key = `mbox/${to}`;
+        const raw = JSON.stringify(b.msg);
+        if (raw.length > 20000) return json({ error: 'signal too big' }, 413);
+        for (let tries = 0; tries < 5; tries++) {
+          const cur = await B.get(key);
+          const now = Date.now();
+          let list = [];
+          if (cur) { try { list = await cur.json(); } catch {} }
+          list = list.filter((m) => now - m.at < SIGNAL_TTL).slice(-40);
+          list.push({ ...b.msg, at: now, mid: crypto.randomUUID() });
+          const put = await B.put(key, JSON.stringify(list), cur ? { onlyIf: { etagMatches: cur.etag } } : undefined);
+          if (put) return json({ ok: true });
+        }
+        return json({ error: 'busy, try again' }, 503);
+      }
+      if (path === '/signal' && request.method === 'GET') {
+        const obj = await B.get(`mbox/${clip(url.searchParams.get('me'), 60)}`);
+        if (!obj) return json({ msgs: [] });
+        const after = Number(url.searchParams.get('after')) || 0;
+        const now = Date.now();
+        let list = [];
+        try { list = await obj.json(); } catch {}
+        return json({ now, msgs: list.filter((m) => m.at > after && now - m.at < SIGNAL_TTL) });
+      }
+
+      // ---- remove a device from the list (it reappears if it opens the app again)
+      const dr = path.match(/^\/device\/([\w-]+)\/remove$/);
+      if (dr && request.method === 'POST') {
+        await B.delete([`devices/${dr[1]}`, `mbox/${dr[1]}`]);
+        return json({ ok: true });
+      }
 
       // ---- one call the app makes every so often: devices, incoming, receipts ----
       if (path === '/sync' && request.method === 'POST') {

@@ -6,7 +6,7 @@
 
   const CHUNK = 8 * 1024 * 1024;     // plaintext bytes per part
   const OVERHEAD = 12 + 16;           // IV + GCM tag per part
-  const PARALLEL = 3;
+  const PARALLEL = 6;
   const CFG_KEY = 'qt-inbox';
 
   const enc = new TextEncoder();
@@ -289,6 +289,6 @@
 
   window.Inbox = {
     supported, ready, config: () => ({ ...cfg }), link, unlink, pendingSetup, shareLink, readJoin,
-    sync, upload, download, accept, decline, takeBack, openMeta, authToken, normUrl,
+    sync, upload, download, accept, decline, takeBack, openMeta, authToken, normUrl, api,
   };
 })();

@@ -100,7 +100,17 @@ If it doesn't connect, the message tells you what's wrong:
 
 ---
 
-## Using the Inbox
+## Using it
+
+**⚡ Direct (fast):** when the other device has Quick Transfer open, files go straight from one device to the other — at Wi‑Fi speed when you're on the same network, like Blip or AirDrop. Your Worker only helps the two devices find each other; the file itself never goes through Cloudflare. If the other device doesn't answer within a few seconds (asleep, closed, or a network that blocks direct connections), Quick Transfer automatically sends it to the inbox instead.
+
+**Settings (⚙️):**
+- **Device name** — what your other devices see.
+- **Save received files automatically** — downloads each file the moment it arrives.
+- **Notify me when something arrives** — a notification while Quick Transfer is in the background.
+- **Your devices** — every linked device, whether it's online, an **Auto-accept** switch for each (on by default, so files arrive with no Accept tap), and ✕ to remove one.
+
+### The inbox
 
 - Open Quick Transfer and pick the **Inbox** tab. All your linked devices show up — even ones that are asleep ("Seen 3h ago").
 - Tap a device → **Photos**, **Files** or **Text**. You'll see it encrypt and upload with live progress and speed. Once it says **In inbox**, you can close the page.
