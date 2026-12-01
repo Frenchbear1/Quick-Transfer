@@ -1189,9 +1189,11 @@
         <li class="step">
           <h4>Add your secret key</h4>
           <ol class="sub-steps">
-            <li>On the Worker’s page open <b>Settings → Variables and Secrets</b> and click <b>Add</b>.</li>
-            <li>Type: <b>Secret</b>. Variable name: <code>AUTH_TOKEN</code>. Value: copy the one below.</li>
-            <li>Click <b>Deploy</b>.</li>
+            <li>On the Worker’s page open <b>Settings → Variables and Secrets</b> and click <b>Add</b>. An <b>Add environment variable</b> box opens.</li>
+            <li>Leave <b>Production</b> ticked.</li>
+            <li><b>Key:</b> type <code>AUTH_TOKEN</code>.</li>
+            <li><b>Value:</b> paste the value below, then tick the <b>Secret</b> box on the right side of that field.</li>
+            <li>Click <b>Add 1 variable and deploy</b>.</li>
           </ol>
           ${copyRow('Value', auth, 'authVal')}
           <p class="note">This was made just for you, on this device. It works like a password — don’t post it anywhere.</p>

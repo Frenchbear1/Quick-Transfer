@@ -69,11 +69,11 @@ Open your Quick Transfer site **on your computer**, tap **Inbox** → **Set up I
 
 ### Step 5 — Add your secret key
 1. On the Worker's page open **Settings → Variables and Secrets**.
-2. Click **Add**.
-3. **Type:** Secret.
-4. **Variable name:** `AUTH_TOKEN` (exactly like that).
-5. **Value:** copy the long code shown in Quick Transfer's setup page (step 5, **Copy** button).
-6. Click **Deploy**.
+2. Click **Add**. An **Add environment variable** box opens.
+3. Leave **Production** ticked.
+4. **Key:** `AUTH_TOKEN` (exactly like that).
+5. **Value:** paste the long code from Quick Transfer's setup page (step 5, **Copy** button), then tick the **Secret** box on the right side of the Value field.
+6. Click **Add 1 variable and deploy**.
 
 > That code is created on your computer, just for you. It's like a password — don't post it anywhere. Cloudflare never gets the key that unlocks your files; it only gets this code, which lets your devices in.
 
