@@ -1135,16 +1135,29 @@
     if (Inbox.ready()) return renderConnected();
 
     const { auth } = await Inbox.pendingSetup();
+    const onPhone = myType !== 'desktop';
+    const siteUrl = appBase().replace(/public\/$/, '');
     pageBody.innerHTML = `
-      <p class="lead">The Inbox lets you send to a device that’s asleep or off. Files wait — encrypted — in <b>your own free Cloudflare account</b> until you accept them. Setting it up takes about 10 minutes, once.</p>
+      ${onPhone ? `
+      <div class="step laptop-first">
+        <h4>💻 Set this up on your laptop</h4>
+        <p>Setup means copying and pasting code into Cloudflare, which is really fiddly on a phone. Do it on a laptop or computer instead — then this phone joins with one scan:</p>
+        <ol class="sub-steps">
+          <li>On your laptop, open <b>${esc(siteUrl.replace(/^https?:\/\//, ''))}</b> and tap <b>Set up Inbox</b>.</li>
+          <li>Follow the steps there. When it says <b>You’re connected!</b> it shows a QR code.</li>
+          <li>Point this phone’s <b>Camera</b> at that QR code and tap the link. Done — no typing.</li>
+        </ol>
+        <button class="mini strong" id="copySite" type="button"><span>Copy the link to send to your laptop</span></button>
+      </div>` : `
+      <p class="lead">The Inbox lets you send to a device that’s asleep or off. Files wait — encrypted — in <b>your own free Cloudflare account</b> until you accept them. Setting it up takes about 10 minutes, once, here on your computer. At the end you’ll get a QR code to link your phone in one scan.</p>`}
 
       <div class="step join">
-        <h4>Already set up on another device?</h4>
-        <p>On that device open <b>Inbox settings</b> and scan its <b>Link another device</b> QR code with this device’s camera. Or paste the link here:</p>
+        <h4>${onPhone ? 'Already set up on your laptop?' : 'Already set up on another device?'}</h4>
+        <p>On that device open <b>⚙️ Inbox settings</b> and scan its <b>Link another device</b> QR code with this device’s camera. Or paste the link here:</p>
         <div class="row"><input type="text" id="joinIn" placeholder="Paste link…" autocomplete="off" /><button class="mini strong" id="joinBtn" type="button"><span>Join</span></button></div>
       </div>
 
-      <div class="divider"><span>or set it up for the first time</span></div>
+      ${onPhone ? '<details class="phone-anyway"><summary>Set it up on this phone anyway</summary>' : '<div class="divider"><span>or set it up for the first time</span></div>'}
 
       <ol class="steps-list">
         <li class="step">
@@ -1196,7 +1209,9 @@
           <p class="result" id="connectResult"></p>
         </li>
       </ol>
+      ${onPhone ? '</details>' : ''}
       <p class="fine"><button class="link" id="newKey" type="button">Start over with a new key</button></p>`;
+    if ($('#copySite')) $('#copySite').onclick = (e) => copyText(siteUrl, e.currentTarget);
 
     wireCopies(pageBody);
     $('#copyWorker').onclick = async (e) => {
@@ -1244,7 +1259,7 @@
     const pct = u && u.cap ? Math.min(100, (total / u.cap) * 100) : 0;
     const link = Inbox.shareLink(appBase());
     pageBody.innerHTML = `
-      ${justLinked ? `<div class="success">${I.check}<div><b>You’re connected!</b><br>Now link your other devices below.</div></div>` : ''}
+      ${justLinked ? `<div class="success">${I.check}<div><b>You’re connected!</b><br>Now scan the QR code below with your phone’s camera to link it.</div></div>` : ''}
       ${box.outdated ? `<div class="step warnbox">
         <h4>Update your Worker</h4>
         <p>Quick Transfer has a newer Worker with a stricter storage limit. In Cloudflare open <b>Workers &amp; Pages → quick-transfer → Edit code</b>, press <b>Ctrl+A</b> then <b>Delete</b>, paste the new code, and click <b>Deploy</b>. Your files, devices and secret stay as they are.</p>
@@ -1258,9 +1273,9 @@
           <p class="note">Hard limit: the inbox never holds more than ${fmtBytes(u.cap)} — under Cloudflare’s free 10 GB. Space is reserved before each upload starts, so even several uploads at once can’t go over. Files are deleted as soon as they’re accepted or declined, and after ${u.ttl} days if nobody does either.</p>` : ''}
       </div>
 
-      <div class="step">
-        <h4>Link another device</h4>
-        <p>Scan this with your phone’s camera (or open the link on your laptop). It sets everything up automatically. Only show it to your own devices.</p>
+      <div class="step link-qr">
+        <h4>📱 Link your phone</h4>
+        <p>Open your iPhone’s <b>Camera</b>, point it at this code, and tap the link that pops up. Quick Transfer opens already connected — nothing to type or paste. Only show this to your own devices.</p>
         <div class="qr">${qrSvg(link)}</div>
         <button class="mini" id="copyJoin2" type="button"><span>Copy link</span></button>
       </div>

@@ -453,3 +453,10 @@ details.step[open] summary { margin-bottom: 10px; }
 .usage.big span b { color: var(--text); }
 .step.warnbox { box-shadow: 0 0 0 2px #f59e0b, var(--shadow); }
 .step.warnbox h4 { color: #d97706; }
+
+.step.laptop-first { box-shadow: 0 0 0 2px var(--a1), var(--shadow); }
+.step.link-qr .qr { width: 240px; height: 240px; }
+details.phone-anyway { margin: 18px 0 4px; }
+details.phone-anyway > summary { cursor: pointer; text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; padding: 10px; list-style: none; }
+details.phone-anyway > summary::-webkit-details-marker { display: none; }
+details.phone-anyway[open] > summary { margin-bottom: 8px; }

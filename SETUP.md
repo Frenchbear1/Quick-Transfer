@@ -31,6 +31,8 @@ You only do this once. If you're using someone else's copy of Quick Transfer, sk
 
 ## Part 2 — Set up the Inbox (Cloudflare)
 
+> **Do this part on a laptop or computer, not your phone.** It involves copying and pasting code into Cloudflare, which is very fiddly on a phone. When you're done, the laptop shows a QR code — scan it with your phone's camera and the phone is set up instantly (Step 7).
+
 Open your Quick Transfer site **on your computer**, tap **Inbox** → **Set up Inbox** (or the ⚙️ gear). The app walks you through the same steps below, with **Copy** buttons for everything. Follow along in whichever is easier.
 
 ### Step 1 — Make a free Cloudflare account
